@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111820">
+<title>ALMACÉN P1</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#111820;--bg2:#18222e;--bg3:#1f2d3d;--bg4:#263545;
+  --acc:#f0a500;--acc2:#ffc940;
+  --blue:#3a9bdc;--green:#2ecc71;--red:#e74c3c;--purple:#9b59b6;
+  --text:#dde6f0;--text2:#7a96b0;--border:#263545;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+
+header{background:var(--bg2);border-bottom:2px solid var(--acc);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;color:var(--acc);line-height:1;}
+.logo small{display:block;font-family:'Rajdhani',sans-serif;font-size:10px;color:var(--text2);letter-spacing:3px;font-weight:600;margin-top:-2px;}
+.hdr-right{display:flex;align-items:center;gap:12px;}
+.hdr-stats{display:flex;gap:14px;}
+.hstat{text-align:right;}
+.hstat-n{font-family:'Share Tech Mono',monospace;font-size:20px;color:var(--acc);line-height:1;}
+.hstat-l{font-size:9px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;}
+.sync-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text2);cursor:pointer;font-size:16px;transition:all .2s;flex-shrink:0;}
+.sync-btn:hover{border-color:var(--acc);color:var(--acc);}
+.sync-btn.syncing{animation:spin 1s linear infinite;color:var(--acc);}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);};}
+.sync-status{font-family:'Share Tech Mono',monospace;font-size:9px;text-align:center;margin-top:2px;}
+.sync-ok{color:var(--green);}
+.sync-err{color:var(--red);}
+.sync-pend{color:var(--acc);}
+
+nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:9px 4px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;text-align:center;transition:all .2s;}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);}
+
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.view{display:none;padding:14px;}
+.view.active{display:block;}
+
+/* LOADING SCREEN */
+.loading-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.loading-logo{font-family:'Bebas Neue',sans-serif;font-size:48px;letter-spacing:8px;color:var(--acc);}
+.loading-sub{font-size:13px;color:var(--text2);letter-spacing:2px;}
+.loading-spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite;}
+.loading-err{color:var(--red);font-size:13px;text-align:center;max-width:280px;line-height:1.5;}
+.loading-retry{margin-top:8px;padding:10px 24px;background:var(--acc);color:var(--bg);border:none;border-radius:8px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;cursor:pointer;}
+
+.search-wrap{position:relative;margin-bottom:14px;}
+.search-wrap input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 14px 11px 40px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;outline:none;transition:border-color .2s;}
+.search-wrap input:focus{border-color:var(--acc);}
+.search-wrap input::placeholder{color:var(--text2);}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:16px;}
+
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:14px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);font-weight:600;}
+.ldot{width:12px;height:12px;border-radius:3px;border:1px solid;flex-shrink:0;}
+.l-empty{background:var(--bg4);border-color:var(--border);}
+.l-occ{background:#0f3320;border-color:var(--green);}
+.l-note{background:#1a1020;border-color:var(--purple);}
+
+.line-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.line-header{padding:11px 14px;background:var(--bg3);display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;}
+.line-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;color:var(--acc);}
+.line-sub{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:1px;}
+.line-badge{font-family:'Share Tech Mono',monospace;font-size:11px;background:var(--bg);padding:3px 10px;border-radius:20px;color:var(--acc2);}
+.line-toggle{color:var(--text2);font-size:12px;transition:transform .3s;margin-left:8px;}
+.line-card.open .line-toggle{transform:rotate(180deg);}
+.line-body{display:none;padding:12px;}
+.line-card.open .line-body{display:block;}
+
+.shelf-container{overflow-x:auto;padding-bottom:6px;}
+.shelf-container::-webkit-scrollbar{height:3px;}
+.shelf-container::-webkit-scrollbar-track{background:var(--bg);}
+.shelf-container::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.shelf-wrap{display:inline-flex;flex-direction:column;gap:3px;min-width:max-content;}
+.sec-nums{display:flex;gap:3px;padding-left:40px;margin-bottom:2px;}
+.sec-num-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text2);text-align:center;}
+.height-row{display:flex;align-items:center;gap:3px;}
+.height-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--acc);width:36px;text-align:right;padding-right:4px;flex-shrink:0;}
+.cells-row{display:flex;gap:3px;}
+.section-cells{display:flex;gap:3px;margin-right:6px;}
+.section-cells:last-child{margin-right:0;}
+.sec-gap{width:5px;flex-shrink:0;}
+.cell{width:26px;height:26px;border-radius:4px;border:1px solid var(--border);background:var(--bg4);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:'Share Tech Mono',monospace;color:var(--text2);transition:all .15s;flex-shrink:0;position:relative;overflow:visible;}
+.cell:hover{border-color:var(--acc);transform:scale(1.15);z-index:5;}
+.cell.occ{background:#0f3320;border-color:var(--green);color:var(--green);}
+.cell.noted{background:#1a1020;border-color:var(--purple);color:var(--purple);}
+.cell.occ.noted{background:#0f2520;border-color:var(--green);}
+.cell-dot{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--purple);border:1px solid var(--bg);}
+.double-separator{height:2px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:6px 0;}
+.side-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--blue);letter-spacing:2px;margin-bottom:6px;font-weight:700;}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;align-items:flex-end;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-top:2px solid var(--acc);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:18px 18px 36px;max-height:90vh;overflow-y:auto;animation:up .28s ease;}
+@keyframes up{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px;}
+.modal-loc{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--acc);margin-bottom:6px;letter-spacing:1px;background:var(--bg3);display:inline-block;padding:3px 10px;border-radius:20px;}
+.modal-heading{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;margin:8px 0 16px;}
+
+.field{margin-bottom:13px;}
+.field label{display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:5px;}
+.field input,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;outline:none;transition:border-color .2s;}
+.field input:focus,.field textarea:focus{border-color:var(--acc);}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5;}
+.field input::placeholder,.field textarea::placeholder{color:var(--text2);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+.qty-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.qty-num{font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--acc);line-height:1;}
+.qty-unit{font-size:13px;color:var(--text2);margin-top:4px;}
+.adj-controls{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+.adj-row{display:flex;gap:8px;align-items:center;}
+.adj-btn{width:40px;height:40px;border-radius:8px;border:none;font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.adj-minus{background:#2e1010;color:var(--red);}
+.adj-plus{background:#0f3320;color:var(--green);}
+.adj-input{width:60px;text-align:center;background:var(--bg4);border:1px solid var(--border);border-radius:6px;padding:8px 4px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:18px;outline:none;}
+.adj-input:focus{border-color:var(--acc);}
+.adj-label{font-size:10px;color:var(--text2);text-align:center;letter-spacing:1px;}
+
+.btn{padding:12px 18px;border-radius:8px;border:none;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+.btn-acc{background:var(--acc);color:var(--bg);}
+.btn-acc:hover{background:var(--acc2);}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2);}
+.btn-ghost:hover{border-color:var(--text2);color:var(--text);}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.modal-actions .btn{flex:1;}
+
+.divider{height:1px;background:var(--border);margin:16px 0;}
+.hist-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text2);margin-bottom:8px;}
+.hist-item{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);}
+.hist-left{display:flex;flex-direction:column;gap:2px;}
+.hist-type{font-size:12px;font-weight:700;}
+.hist-in{color:var(--green);}
+.hist-out{color:var(--red);}
+.hist-prod{font-size:13px;color:var(--text);}
+.hist-note-small{font-size:11px;color:var(--text2);font-style:italic;}
+.hist-right{text-align:right;flex-shrink:0;margin-left:10px;}
+.hist-qty{font-family:'Bebas Neue',sans-serif;font-size:20px;}
+.hist-date{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);}
+.no-hist{font-size:13px;color:var(--text2);text-align:center;padding:12px 0;font-style:italic;}
+
+.stock-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:9px;cursor:pointer;transition:border-color .2s;}
+.stock-item:hover{border-color:var(--acc);}
+.si-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.si-name{font-size:16px;font-weight:700;}
+.si-qty{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--acc);line-height:1;}
+.si-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+.si-tag{font-family:'Share Tech Mono',monospace;font-size:10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 7px;color:var(--text2);}
+.si-tag.loc{border-color:var(--blue);color:var(--blue);}
+.si-tag.ref{border-color:var(--purple);color:var(--purple);}
+.si-note{font-size:12px;color:var(--text2);margin-top:5px;font-style:italic;display:flex;gap:5px;align-items:flex-start;}
+
+.mov-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.mov-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.mi-in{background:rgba(46,204,113,.12);color:var(--green);}
+.mi-out{background:rgba(231,76,60,.12);color:var(--red);}
+.mov-body{flex:1;}
+.mov-prod{font-size:14px;font-weight:700;}
+.mov-loc{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--blue);margin-top:2px;}
+.mov-note{font-size:12px;color:var(--text2);margin-top:2px;font-style:italic;}
+.mov-right{text-align:right;flex-shrink:0;}
+.mov-qty-n{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;}
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.mov-date{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);}
+
+.pills{display:flex;gap:7px;margin-bottom:13px;overflow-x:auto;padding-bottom:3px;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.pill.on{background:var(--acc);border-color:var(--acc);color:var(--bg);}
+
+.empty{text-align:center;padding:50px 20px;color:var(--text2);}
+.empty-icon{font-size:44px;margin-bottom:10px;}
+.empty-t{font-size:16px;font-weight:700;margin-bottom:5px;color:var(--text);}
+.empty-s{font-size:13px;}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--bg3);border:1px solid var(--acc);color:var(--text);padding:9px 20px;border-radius:24px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;z-index:400;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">ALMACÉN</div>
+  <div class="loading-spinner" id="loadSpinner"></div>
+  <div class="loading-sub" id="loadMsg">Cargando datos...</div>
+  <div class="loading-err" id="loadErr" style="display:none"></div>
+  <button class="loading-retry" id="loadRetry" style="display:none" onclick="initLoad()">Reintentar</button>
+</div>
+
+<header>
+  <div class="logo">ALMACÉN<small>PABELLÓN 1</small></div>
+  <div class="hdr-right">
+    <div>
+      <div class="sync-btn" id="syncBtn" onclick="syncNow()" title="Sincronizar con Google Sheets">⟳</div>
+      <div class="sync-status" id="syncStatus">—</div>
+    </div>
+    <div class="hdr-stats">
+      <div class="hstat"><div class="hstat-n" id="hOcc">0</div><div class="hstat-l">Ocupados</div></div>
+      <div class="hstat"><div class="hstat-n" id="hFree">492</div><div class="hstat-l">Libres</div></div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="tab active" data-tab="mapa" onclick="switchTab(this)">🗺 Mapa</div>
+  <div class="tab" data-tab="stock" onclick="switchTab(this)">📦 Stock</div>
+  <div class="tab" data-tab="movs" onclick="switchTab(this)">📋 Movimientos</div>
+</nav>
+
+<main>
+  <div class="view active" id="view-mapa">
+    <div class="legend">
+      <div class="leg"><div class="ldot l-empty"></div>Libre</div>
+      <div class="leg"><div class="ldot l-occ"></div>Con stock</div>
+      <div class="leg"><div class="ldot l-note"></div>Con nota</div>
+    </div>
+    <div class="line-card open" id="card-L1">
+      <div class="line-header" onclick="toggleLine('L1')">
+        <div><div class="line-title">LÍNEA 1</div><div class="line-sub">Simple · 11 secciones · 64 huecos</div></div>
+        <div style="display:flex;align-items:center;gap:8px;"><div class="line-badge" id="badge-L1">0/64</div><div class="line-toggle">▼</div></div>
+      </div>
+      <div class="line-body"><div class="shelf-container" id="shelf-L1"></div></div>
+    </div>
+    <div class="line-card open" id="card-L2">
+      <div class="line-header" onclick="toggleLine('L2')">
+        <div><div class="line-title">LÍNEA 2</div><div class="line-sub">Doble · 6 secciones · 112 huecos</div></div>
+        <div style="display:flex;align-items:center;gap:8px;"><div class="line-badge" id="badge-L2">0/112</div><div class="line-toggle">▼</div></div>
+      </div>
+      <div class="line-body">
+        <div class="side-label">◀ IZQ</div>
+        <div class="shelf-container" id="shelf-L2-IZQ"></div>
+        <div class="double-separator"></div>
+        <div class="side-label">DER ▶</div>
+        <div class="shelf-container" id="shelf-L2-DER"></div>
+      </div>
+    </div>
+    <div class="line-card open" id="card-L3">
+      <div class="line-header" onclick="toggleLine('L3')">
+        <div><div class="line-title">LÍNEA 3</div><div class="line-sub">Doble · 8 secciones · 224 huecos</div></div>
+        <div style="display:flex;align-items:center;gap:8px;"><div class="line-badge" id="badge-L3">0/224</div><div class="line-toggle">▼</div></div>
+      </div>
+      <div class="line-body">
+        <div class="side-label">◀ IZQ</div>
+        <div class="shelf-container" id="shelf-L3-IZQ"></div>
+        <div class="double-separator"></div>
+        <div class="side-label">DER ▶</div>
+        <div class="shelf-container" id="shelf-L3-DER"></div>
+      </div>
+    </div>
+    <div class="line-card open" id="card-L4">
+      <div class="line-header" onclick="toggleLine('L4')">
+        <div><div class="line-title">LÍNEA 4</div><div class="line-sub">Simple · 9 secciones · 92 huecos</div></div>
+        <div style="display:flex;align-items:center;gap:8px;"><div class="line-badge" id="badge-L4">0/92</div><div class="line-toggle">▼</div></div>
+      </div>
+      <div class="line-body"><div class="shelf-container" id="shelf-L4"></div></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-stock">
+    <div class="search-wrap"><span class="search-icon">⌕</span><input type="text" id="stockSearch" placeholder="Buscar producto, referencia o nota..." oninput="renderStock()"></div>
+    <div class="pills">
+      <div class="pill on" onclick="setPill(this,'all')">Todos</div>
+      <div class="pill" onclick="setPill(this,'L1')">Línea 1</div>
+      <div class="pill" onclick="setPill(this,'L2')">Línea 2</div>
+      <div class="pill" onclick="setPill(this,'L3')">Línea 3</div>
+      <div class="pill" onclick="setPill(this,'L4')">Línea 4</div>
+    </div>
+    <div id="stockList"></div>
+  </div>
+
+  <div class="view" id="view-movs">
+    <div class="search-wrap"><span class="search-icon">⌕</span><input type="text" id="movSearch" placeholder="Buscar en movimientos..." oninput="renderMovs()"></div>
+    <div id="movList"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-loc" id="mLoc"></div>
+    <div class="modal-heading" id="mHeading"></div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyK9--As3xqi8iHqRiQ4W_fgNGpqsD8ndPQ6gR2dqPu-hLS3_l8rXQrwbioi-R0Y4aT/exec';
+
+const LINES = {
+  L1:{total:64, sections:[{a:2,b:2},...Array(10).fill({a:3,b:3})]},
+  L2:{total:112,sections:[{a:4,b:4},...Array(5).fill({a:3,b:3})]},
+  L3:{total:224,sections:[...Array(4).fill({a:4,b:4}),...Array(4).fill({a:3,b:3})]},
+  L4:{total:92, sections:[...Array(5).fill({a:4,b:4}),...Array(4).fill({a:3,b:3})]}
+};
+
+let cells={}, movements=[], currentCell=null, stockFilter='all';
+let syncTimer=null, pendingSync=false;
+
+// ── LOCAL CACHE ──
+function saveLocal(){
+  localStorage.setItem('alm_c',JSON.stringify(cells));
+  localStorage.setItem('alm_m',JSON.stringify(movements));
+}
+function loadLocal(){
+  try{cells=JSON.parse(localStorage.getItem('alm_c')||'{}');}catch(e){cells={};}
+  try{movements=JSON.parse(localStorage.getItem('alm_m')||'[]');}catch(e){movements=[];}
+}
+
+// ── GOOGLE SHEETS SYNC ──
+async function fetchFromSheets(){
+  const res = await fetch(API+'?t='+Date.now());
+  const data = await res.json();
+  if(data.cells) cells = data.cells;
+  if(data.movements) movements = data.movements;
+  saveLocal();
+}
+
+async function pushToSheets(){
+  setSyncStatus('pend','Guardando...');
+  try{
+    await fetch(API, {
+      method:'POST',
+      body: JSON.stringify({type:'saveCells', cells}),
+      headers:{'Content-Type':'text/plain'}
+    });
+    await fetch(API, {
+      method:'POST',
+      body: JSON.stringify({type:'saveMovements', movements}),
+      headers:{'Content-Type':'text/plain'}
+    });
+    setSyncStatus('ok','Guardado ✓');
+    pendingSync=false;
+  }catch(e){
+    setSyncStatus('err','Error al guardar');
+  }
+}
+
+function schedulePush(){
+  saveLocal();
+  pendingSync=true;
+  setSyncStatus('pend','Pendiente...');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToSheets, 3000);
+}
+
+async function syncNow(){
+  const btn=document.getElementById('syncBtn');
+  btn.classList.add('syncing');
+  setSyncStatus('pend','Sincronizando...');
+  try{
+    await pushToSheets();
+    await fetchFromSheets();
+    renderAllShelves();
+    renderStock();
+    renderMovs();
+    setSyncStatus('ok','Sincronizado ✓');
+  }catch(e){
+    setSyncStatus('err','Sin conexión');
+  }
+  btn.classList.remove('syncing');
+}
+
+function setSyncStatus(type, msg){
+  const el=document.getElementById('syncStatus');
+  el.textContent=msg;
+  el.className='sync-status sync-'+type;
+}
+
+// ── INIT ──
+async function initLoad(){
+  document.getElementById('loadSpinner').style.display='block';
+  document.getElementById('loadErr').style.display='none';
+  document.getElementById('loadRetry').style.display='none';
+  document.getElementById('loadMsg').textContent='Cargando datos...';
+
+  // Load local cache first for speed
+  loadLocal();
+
+  try{
+    await fetchFromSheets();
+    document.getElementById('loadMsg').textContent='¡Listo!';
+    setSyncStatus('ok','Sincronizado ✓');
+    setTimeout(()=>{
+      document.getElementById('loadingScreen').style.display='none';
+      renderAllShelves();
+    }, 400);
+  }catch(e){
+    // Fall back to local cache if offline
+    loadLocal();
+    document.getElementById('loadSpinner').style.display='none';
+    document.getElementById('loadMsg').textContent='Sin conexión — usando datos locales';
+    document.getElementById('loadErr').style.display='block';
+    document.getElementById('loadErr').textContent='No se pudo conectar con Google Sheets. Los cambios se guardarán localmente y se sincronizarán cuando haya conexión.';
+    document.getElementById('loadRetry').style.display='block';
+    setSyncStatus('err','Sin conexión');
+    setTimeout(()=>{
+      document.getElementById('loadingScreen').style.display='none';
+      renderAllShelves();
+    }, 2000);
+  }
+}
+
+// ── CELL HELPERS ──
+function mkId(line,sec,side,height,pos){return side?`${line}·S${sec}·${side}·${height}·P${pos}`:`${line}·S${sec}·${height}·P${pos}`;}
+function domId(id){return 'c_'+id.replace(/·/g,'_');}
+function cellState(id){
+  const c=cells[id];
+  if(!c) return 'empty';
+  if(c.qty>0) return 'occ';
+  if(c.note&&c.note.trim()) return 'noted';
+  return 'empty';
+}
+
+// ── RENDER SHELVES ──
+function buildShelf(line,side){
+  const secs=LINES[line].sections, n=secs.length;
+  let numRow='<div class="sec-nums">';
+  secs.forEach((sec,i)=>{
+    const w=Math.max(sec.a,sec.b)*29-3;
+    numRow+=`<div class="sec-num-lbl" style="width:${w}px">S${i+1}</div>`;
+    if(i<n-1) numRow+='<div style="width:5px"></div>';
+  });
+  numRow+='</div>';
+  function buildRow(height){
+    let row=`<div class="height-row"><div class="height-lbl">${height}</div><div class="cells-row">`;
+    secs.forEach((sec,si)=>{
+      const count=height==='ALTO'?sec.a:sec.b;
+      row+='<div class="section-cells">';
+      for(let p=1;p<=count;p++){
+        const id=mkId(line,si+1,side,height,p);
+        const st=cellState(id);
+        const hasNote=cells[id]&&cells[id].note&&cells[id].note.trim();
+        let cls='cell'+(st==='occ'?' occ':st==='noted'?' noted':'')+(st==='occ'&&hasNote?' noted':'');
+        let inner=st==='occ'?'●':st==='noted'?'✎':'';
+        let dot=(st==='occ'&&hasNote)?'<div class="cell-dot"></div>':'';
+        row+=`<div class="${cls}" id="${domId(id)}" onclick="openCell('${id}')">${dot}${inner}</div>`;
+      }
+      row+='</div>';
+      if(si<n-1) row+='<div class="sec-gap"></div>';
+    });
+    return row+'</div></div>';
+  }
+  return `<div class="shelf-wrap">${numRow}${buildRow('ALTO')}${buildRow('BAJO')}</div>`;
+}
+
+function renderAllShelves(){
+  document.getElementById('shelf-L1').innerHTML=buildShelf('L1',null);
+  document.getElementById('shelf-L2-IZQ').innerHTML=buildShelf('L2','IZQ');
+  document.getElementById('shelf-L2-DER').innerHTML=buildShelf('L2','DER');
+  document.getElementById('shelf-L3-IZQ').innerHTML=buildShelf('L3','IZQ');
+  document.getElementById('shelf-L3-DER').innerHTML=buildShelf('L3','DER');
+  document.getElementById('shelf-L4').innerHTML=buildShelf('L4',null);
+  updateBadges();
+}
+
+function refreshCell(id){
+  const el=document.getElementById(domId(id));
+  if(!el) return;
+  const st=cellState(id);
+  const hasNote=cells[id]&&cells[id].note&&cells[id].note.trim();
+  el.className='cell'+(st==='occ'?' occ':st==='noted'?' noted':'')+(st==='occ'&&hasNote?' noted':'');
+  el.innerHTML=(st==='occ'&&hasNote?'<div class="cell-dot"></div>':'')+(st==='occ'?'●':st==='noted'?'✎':'');
+}
+
+function updateBadges(){
+  let totalOcc=0;
+  ['L1','L2','L3','L4'].forEach(line=>{
+    let occ=0;
+    Object.keys(cells).forEach(id=>{if(id.startsWith(line+'·')&&cells[id]&&cells[id].qty>0)occ++;});
+    document.getElementById('badge-'+line).textContent=`${occ}/${LINES[line].total}`;
+    totalOcc+=occ;
+  });
+  document.getElementById('hOcc').textContent=totalOcc;
+  document.getElementById('hFree').textContent=492-totalOcc;
+}
+
+// ── MODAL ──
+function openCell(id){
+  currentCell=id;
+  const c=cells[id]||{};
+  document.getElementById('mLoc').textContent=id;
+  document.getElementById('mHeading').textContent=c.product||'Hueco libre';
+  renderModalBody();
+  document.getElementById('overlay').classList.add('open');
+}
+
+function renderModalBody(){
+  const id=currentCell, c=cells[id]||{}, qty=c.qty||0;
+  const hist=movements.filter(m=>m.cellId===id).reverse().slice(0,10);
+  let html=`
+  <div class="qty-box">
+    <div><div class="qty-num" id="qtyDisplay">${qty}</div><div class="qty-unit">${esc(c.unit||'unidades')}</div></div>
+    <div class="adj-controls">
+      <div class="adj-row">
+        <button class="adj-btn adj-minus" onclick="adjQty(-1)">−</button>
+        <input class="adj-input" type="number" id="adjInput" value="1" min="1" max="9999">
+        <button class="adj-btn adj-plus" onclick="adjQty(1)">+</button>
+      </div>
+      <div class="adj-label">cantidad a mover</div>
+    </div>
+  </div>
+  <div class="field"><label>📦 Producto</label>
+    <input type="text" id="fProduct" value="${esc(c.product||'')}" placeholder="Nombre del producto..."></div>
+  <div class="row2">
+    <div class="field"><label>🔖 Referencia</label>
+      <input type="text" id="fRef" value="${esc(c.ref||'')}" placeholder="REF-001..."></div>
+    <div class="field"><label>📐 Unidad</label>
+      <input type="text" id="fUnit" value="${esc(c.unit||'')}" placeholder="uds, cajas, kg..."></div>
+  </div>
+  <div class="field"><label>📝 Notas de la ubicación</label>
+    <textarea id="fNote" placeholder="Observaciones: caducidad, frágil, proveedor, instrucciones...">${esc(c.note||'')}</textarea>
+  </div>
+  <div class="field"><label>💬 Motivo del movimiento <span style="font-weight:400;text-transform:none;letter-spacing:0;">(opcional)</span></label>
+    <input type="text" id="fMovNote" placeholder="Ej: recepción proveedor, pedido #123..."></div>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" onclick="clearCell()">🗑 Vaciar</button>
+    <button class="btn btn-acc" onclick="saveCell()">💾 Guardar</button>
+  </div>
+  <div class="divider"></div>
+  <div class="hist-title">📋 Historial de esta ubicación</div>`;
+  if(!hist.length){
+    html+=`<div class="no-hist">Sin movimientos registrados aún</div>`;
+  } else {
+    hist.forEach(m=>{
+      const isIn=m.type==='in';
+      html+=`<div class="hist-item">
+        <div class="hist-left">
+          <div class="hist-type ${isIn?'hist-in':'hist-out'}">${isIn?'↑ ENTRADA':'↓ SALIDA'}</div>
+          <div class="hist-prod">${esc(m.product||'—')}</div>
+          ${m.note?`<div class="hist-note-small">${esc(m.note)}</div>`:''}
+        </div>
+        <div class="hist-right">
+          <div class="hist-qty ${isIn?'pos':'neg'}">${isIn?'+':'-'}${m.qty}</div>
+          <div class="hist-date">${m.date}</div>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('mBody').innerHTML=html;
+}
+
+function adjQty(dir){
+  const id=currentCell;
+  const step=Math.max(1,parseInt(document.getElementById('adjInput').value)||1);
+  if(!cells[id]) cells[id]={product:'',ref:'',qty:0,unit:'',note:''};
+  const prev=cells[id].qty||0;
+  const newQty=Math.max(0,prev+dir*step);
+  if(newQty===prev) return;
+  const prod=document.getElementById('fProduct').value.trim();
+  const ref=document.getElementById('fRef').value.trim();
+  const unit=document.getElementById('fUnit').value.trim();
+  if(prod) cells[id].product=prod;
+  if(ref) cells[id].ref=ref;
+  if(unit) cells[id].unit=unit;
+  cells[id].qty=newQty;
+  const movNote=document.getElementById('fMovNote').value.trim();
+  movements.push({id:Date.now(),cellId:id,product:cells[id].product||id,type:dir>0?'in':'out',qty:step,date:fmtDate(),note:movNote});
+  document.getElementById('qtyDisplay').textContent=newQty;
+  document.getElementById('mHeading').textContent=cells[id].product||'Hueco libre';
+  refreshCell(id);updateBadges();
+  schedulePush();
+  toast(dir>0?`+${step} añadido ✓`:`−${step} retirado ✓`);
+}
+
+function saveCell(){
+  const id=currentCell;
+  if(!cells[id]) cells[id]={product:'',ref:'',qty:0,unit:'',note:''};
+  cells[id].product=document.getElementById('fProduct').value.trim();
+  cells[id].ref=document.getElementById('fRef').value.trim();
+  cells[id].unit=document.getElementById('fUnit').value.trim();
+  cells[id].note=document.getElementById('fNote').value.trim();
+  refreshCell(id);updateBadges();
+  schedulePush();
+  document.getElementById('mHeading').textContent=cells[id].product||'Hueco libre';
+  toast('✓ Guardado');
+}
+
+function clearCell(){
+  if(!confirm('¿Vaciar esta ubicación?')) return;
+  const id=currentCell, c=cells[id]||{};
+  if(c.qty>0) movements.push({id:Date.now(),cellId:id,product:c.product||id,type:'out',qty:c.qty,date:fmtDate(),note:'Vaciado manual'});
+  cells[id]={product:'',ref:'',qty:0,unit:'',note:''};
+  refreshCell(id);updateBadges();
+  schedulePush();
+  document.getElementById('overlay').classList.remove('open');
+  renderStock();renderMovs();
+  toast('Ubicación vaciada');
+}
+
+function closeModal(e){
+  if(e.target===document.getElementById('overlay')){
+    saveCell();
+    document.getElementById('overlay').classList.remove('open');
+    renderStock();renderMovs();
+  }
+}
+
+// ── STOCK LIST ──
+function renderStock(){
+  const q=(document.getElementById('stockSearch').value||'').toLowerCase();
+  const el=document.getElementById('stockList');
+  const items=Object.entries(cells).filter(([id,c])=>{
+    if(!c||(c.qty<=0&&!(c.note&&c.note.trim())&&!c.product)) return false;
+    if(stockFilter!=='all'&&!id.startsWith(stockFilter+'·')) return false;
+    if(q&&!((c.product||'').toLowerCase().includes(q)||(c.ref||'').toLowerCase().includes(q)||(c.note||'').toLowerCase().includes(q)||id.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!items.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><div class="empty-t">Sin resultados</div><div class="empty-s">Toca un hueco en el mapa para añadir stock o notas</div></div>`;
+    return;
+  }
+  el.innerHTML=items.map(([id,c])=>`
+    <div class="stock-item" onclick="openCell('${id}')">
+      <div class="si-top"><div class="si-name">${esc(c.product||'Sin nombre')}</div>
+        <div class="si-qty">${c.qty||0}<span style="font-size:13px;color:var(--text2);"> ${esc(c.unit||'uds')}</span></div></div>
+      <div class="si-tags"><span class="si-tag loc">${id}</span>${c.ref?`<span class="si-tag ref">REF: ${esc(c.ref)}</span>`:''}</div>
+      ${c.note?`<div class="si-note"><span>📝</span><span>${esc(c.note)}</span></div>`:''}
+    </div>`).join('');
+}
+
+// ── MOVEMENTS ──
+function renderMovs(){
+  const q=(document.getElementById('movSearch').value||'').toLowerCase();
+  const el=document.getElementById('movList');
+  const items=[...movements].reverse().filter(m=>!q||((m.product||'').toLowerCase().includes(q)||(m.cellId||'').toLowerCase().includes(q)||(m.note||'').toLowerCase().includes(q)));
+  if(!items.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><div class="empty-t">Sin movimientos</div><div class="empty-s">Las entradas y salidas aparecerán aquí</div></div>`;
+    return;
+  }
+  el.innerHTML=items.map(m=>`
+    <div class="mov-item">
+      <div class="mov-icon ${m.type==='in'?'mi-in':'mi-out'}">${m.type==='in'?'↑':'↓'}</div>
+      <div class="mov-body"><div class="mov-prod">${esc(m.product||'—')}</div>
+        <div class="mov-loc">${m.cellId}</div>
+        ${m.note?`<div class="mov-note">${esc(m.note)}</div>`:''}
+      </div>
+      <div class="mov-right"><div class="mov-qty-n ${m.type==='in'?'pos':'neg'}">${m.type==='in'?'+':'-'}${m.qty}</div>
+        <div class="mov-date">${m.date}</div></div>
+    </div>`).join('');
+}
+
+// ── UI HELPERS ──
+function switchTab(el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-'+el.dataset.tab).classList.add('active');
+  if(el.dataset.tab==='stock') renderStock();
+  if(el.dataset.tab==='movs') renderMovs();
+}
+function toggleLine(line){document.getElementById('card-'+line).classList.toggle('open');}
+function setPill(el,filter){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');stockFilter=filter;renderStock();
+}
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+function fmtDate(){
+  const d=new Date();
+  return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── START ──
+initLoad();
+</script>
+</body>
+</html>
